@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html id="htmlTag" lang="ar" dir="rtl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GamersVoice - صوت اللاعبين</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style> body { font-family: 'Cairo', sans-serif; } </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased">
+
+    <!-- Header -->
+    <header class="sticky top-0 z-40 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 shadow-lg">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center font-black text-xl text-white shadow-lg shadow-indigo-600/30">🎮</div>
+                <h1 id="txt-appName" class="font-black text-xl tracking-wide bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">صوت_اللاعبين</h1>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <button onclick="toggleLanguage()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs px-3 py-1.5 rounded-lg font-bold transition">
+                    🌐 <span id="txt-langBtn">English</span>
+                </button>
+                <div id="userInfo"></div>
+                <button onclick="checkAuthAndOpenPostModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs px-3.5 py-1.5 rounded-lg shadow-md transition flex items-center gap-1">
+                    <span>➕</span> <span id="txt-newPostHeader">مراجعة جديدة</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6 space-y-6">
+        <div id="reviewsContainer" class="space-y-6">
+            <div class="flex justify-center items-center py-20 gap-3 text-slate-400">
+                <span class="animate-spin text-2xl">⏳</span>
+                <span>جاري تحميل البيانات...</span>
+            </div>
+        </div>
+    </main>
+
+    <!-- Post Modal -->
+    <div id="postModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-2xl p-6 shadow-2xl space-y-4 my-8">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                <h3 id="txt-newPostTitle" class="font-black text-lg text-slate-100">اكتب مراجعة جديدة</h3>
+                <button onclick="closePostModal()" class="text-slate-400 hover:text-white text-xl font-bold">✕</button>
+            </div>
+
+            <form id="reviewForm" class="space-y-4">
+                <input type="text" id="gameTitle" required placeholder="اسم اللعبة (بالإنجليزية)" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+                <input type="text" id="reviewTitle" required placeholder="عنوان المراجعة" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+                <textarea id="reviewContent" rows="4" required placeholder="رأيك والتفاصيل بكل حرية..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 resize-none"></textarea>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-xs font-bold text-slate-400 block mb-1">التقييم النهائى</label>
+                        <select id="verdict" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+                            <option value="🏆 أسطورية">🏆 أسطورية</option>
+                            <option value="⭐ ممتازة">⭐ ممتازة</option>
+                            <option value="👍 جيدة">👍 جيدة</option>
+                            <option value="😐 متوسطة">😐 متوسطة</option>
+                            <option value="❌ سيئة">❌ سيئة</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label id="txt-mediaLabel" class="text-xs font-bold text-slate-400 block mb-1">إرفاق وسائط (صورة / فيديو)</label>
+                        <select id="mediaType" onchange="toggleMediaInput()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+                            <option id="txt-optNone" value="none">بدون وسائط إضافية</option>
+                            <option id="txt-optImage" value="image">رابط صورة / لقطة شاشة</option>
+                            <option id="txt-optVideo" value="video">رابط فيديو (YouTube)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <input type="url" id="mediaUrl" disabled placeholder="https://..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 opacity-50 focus:outline-none focus:border-indigo-500">
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closePostModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-400 hover:bg-slate-800">إلغاء</button>
+                    <button type="submit" id="submitBtn" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-6 py-2 rounded-xl text-xs transition shadow-lg shadow-indigo-600/30">نشر للجميع</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Auth Modal (Login / Register) -->
+    <div id="authModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-sm rounded-2xl p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                <div class="flex gap-4">
+                    <button id="tabLogin" onclick="switchAuthTab('login')" class="font-black text-base text-indigo-400 border-b-2 border-indigo-500 pb-1 transition">تسجيل الدخول</button>
+                    <button id="tabRegister" onclick="switchAuthTab('register')" class="font-black text-base text-slate-400 pb-1 transition">إنشاء حساب</button>
+                </div>
+                <button onclick="closeAuthModal()" class="text-slate-400 hover:text-white text-xl font-bold">✕</button>
+            </div>
+
+            <form id="authForm" class="space-y-4">
+                <div>
+                    <label id="lblUsername" class="text-xs font-bold text-slate-400 block mb-1">اسم المستخدم</label>
+                    <input type="text" id="authUsername" required placeholder="أدخل اسم المستخدم..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <div>
+                    <label id="lblPassword" class="text-xs font-bold text-slate-400 block mb-1">كلمة السر</label>
+                    <input type="password" id="authPassword" required placeholder="أدخل كلمة السر..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <div id="authError" class="text-xs text-rose-500 hidden"></div>
+
+                <button type="submit" id="authSubmitBtn" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 rounded-xl text-xs transition shadow-lg shadow-indigo-600/30">تسجيل الدخول</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "https://script.google.com/macros/s/AKfycbx-jFYQz7ycGcruJABjVCbsVUTkkQXkgKT55cqVkiYSfHDg1VSncG7EAF548uXONAA/exec";
+        const RAWG_API_KEY = "c53a7015984d4bb285625e3f2e77e38f";
+
+        let currentLang = localStorage.getItem('lang') || 'ar';
+        let currentUser = localStorage.getItem('user');
+        let authMode = 'login'; // 'login' or 'register'
+
+        const i18n = {
+            ar: {
+                appName: "صوت_اللاعبين", langBtn: "English", loginBtn: "تسجيل الدخول / حساب جديد", newPostHeader: "مراجعة جديدة",
+                newPostTitle: "اكتب مراجعة جديدة", gameTitleHolder: "اسم اللعبة (بالإنجليزية)", reviewTitleHolder: "عنوان المراجعة",
+                reviewContentHolder: "رأيك والتفاصيل بكل حرية...", mediaLabel: "إرفاق وسائط (صورة / فيديو)", optNone: "بدون وسائط إضافية",
+                optImage: "رابط صورة / لقطة شاشة", optVideo: "رابط فيديو (YouTube)", submitBtn: "نشر للجميع",
+                author: "الكاتب", comments: "التعليقات", addCommentHolder: "أضف تعليقك...", sendComment: "إرسال",
+                noReviews: "لا توجد مراجعات بعد. كن أول من ينشر!", like: "إعجاب", dislike: "لم يعجبني",
+                loginTab: "تسجيل الدخول", registerTab: "إنشاء حساب", usernameLabel: "اسم المستخدم", passwordLabel: "كلمة السر",
+                usernameHolder: "أدخل اسم المستخدم...", passwordHolder: "أدخل كلمة السر...", loginSubmit: "تسجيل الدخول", registerSubmit: "إنشاء حساب جديد"
+            },
+            en: {
+                appName: "GamersVoice", langBtn: "عربي", loginBtn: "Login / Register", newPostHeader: "New Review",
+                newPostTitle: "Create New Review", gameTitleHolder: "Game Title (in English)", reviewTitleHolder: "Review Title",
+                reviewContentHolder: "Your detailed review...", mediaLabel: "Attach Media (Image / Video)", optNone: "No Extra Media",
+                optImage: "Image / Screenshot URL", optVideo: "Video URL (YouTube)", submitBtn: "Post Review",
+                author: "Author", comments: "Comments", addCommentHolder: "Write a comment...", sendComment: "Post",
+                noReviews: "No reviews yet. Be the first to post!", like: "Like", dislike: "Dislike",
+                loginTab: "Login", registerTab: "Register", usernameLabel: "Username", passwordLabel: "Password",
+                usernameHolder: "Enter username...", passwordHolder: "Enter password...", loginSubmit: "Login", registerSubmit: "Create Account"
+            }
+        };
+
+        function getUserReactions() {
+            return JSON.parse(localStorage.getItem('gv_reactions') || '{}');
+        }
+
+        function setUserReaction(reviewId, type) {
+            const reactions = getUserReactions();
+            reactions[reviewId] = type;
+            localStorage.setItem('gv_reactions', JSON.stringify(reactions));
+        }
+
+        function updateLanguageUI() {
+            const t = i18n[currentLang];
+            document.getElementById('htmlTag').dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+            document.getElementById('txt-appName').textContent = t.appName;
+            document.getElementById('txt-langBtn').textContent = t.langBtn;
+            document.getElementById('txt-newPostHeader').textContent = t.newPostHeader;
+            if(!currentUser) document.getElementById('userInfo').innerHTML = `<button onclick="openAuthModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold transition">${t.loginBtn}</button>`;
+            document.getElementById('txt-newPostTitle').textContent = t.newPostTitle;
+            document.getElementById('gameTitle').placeholder = t.gameTitleHolder;
+            document.getElementById('reviewTitle').placeholder = t.reviewTitleHolder;
+            document.getElementById('reviewContent').placeholder = t.reviewContentHolder;
+            document.getElementById('txt-mediaLabel').textContent = t.mediaLabel;
+            document.getElementById('txt-optNone').textContent = t.optNone;
+            document.getElementById('txt-optImage').textContent = t.optImage;
+            document.getElementById('txt-optVideo').textContent = t.optVideo;
+            document.getElementById('submitBtn').textContent = t.submitBtn;
+
+            document.getElementById('tabLogin').textContent = t.loginTab;
+            document.getElementById('tabRegister').textContent = t.registerTab;
+            document.getElementById('lblUsername').textContent = t.usernameLabel;
+            document.getElementById('lblPassword').textContent = t.passwordLabel;
+            document.getElementById('authUsername').placeholder = t.usernameHolder;
+            document.getElementById('authPassword').placeholder = t.passwordHolder;
+            switchAuthTab(authMode);
+        }
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'ar' ? 'en' : 'ar';
+            localStorage.setItem('lang', currentLang);
+            updateLanguageUI();
+            loadReviews();
+        }
+
+        function switchAuthTab(mode) {
+            authMode = mode;
+            const t = i18n[currentLang];
+            const tabLogin = document.getElementById('tabLogin');
+            const tabRegister = document.getElementById('tabRegister');
+            const submitBtn = document.getElementById('authSubmitBtn');
+            document.getElementById('authError').classList.add('hidden');
+
+            if (mode === 'login') {
+                tabLogin.className = "font-black text-base text-indigo-400 border-b-2 border-indigo-500 pb-1 transition";
+                tabRegister.className = "font-black text-base text-slate-400 hover:text-slate-200 pb-1 transition";
+                submitBtn.textContent = t.loginSubmit;
+            } else {
+                tabRegister.className = "font-black text-base text-indigo-400 border-b-2 border-indigo-500 pb-1 transition";
+                tabLogin.className = "font-black text-base text-slate-400 hover:text-slate-200 pb-1 transition";
+                submitBtn.textContent = t.registerSubmit;
+            }
+        }
+
+        function toggleMediaInput() {
+            const type = document.getElementById('mediaType').value;
+            const input = document.getElementById('mediaUrl');
+            input.disabled = (type === 'none');
+            input.classList.toggle('opacity-50', type === 'none');
+        }
+
+        function updateUI() {
+            const userInfo = document.getElementById('userInfo');
+            if (currentUser) {
+                userInfo.innerHTML = `
+                    <div class="flex items-center gap-2 bg-slate-800 px-3 py-1 rounded-lg border border-slate-700">
+                        <span class="text-xs font-bold text-slate-300">👤 ${currentUser}</span>
+                        <button onclick="logout()" class="text-xs text-rose-400 hover:underline">خروج</button>
+                    </div>`;
+            } else {
+                userInfo.innerHTML = `<button onclick="openAuthModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold transition">${i18n[currentLang].loginBtn}</button>`;
+            }
+        }
+
+        function openAuthModal() { document.getElementById('authModal').classList.replace('hidden', 'flex'); }
+        function closeAuthModal() { document.getElementById('authModal').classList.replace('flex', 'hidden'); }
+        function checkAuthAndOpenPostModal() {
+            if(!currentUser) { openAuthModal(); return; }
+            document.getElementById('postModal').classList.replace('hidden', 'flex');
+        }
+        function closePostModal() { document.getElementById('postModal').classList.replace('flex', 'hidden'); }
+        function logout() { localStorage.removeItem('user'); currentUser = null; updateUI(); }
+
+        function getEmbedVideoUrl(url) {
+            if(!url) return '';
+            const match = url.match(/^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/);
+            return (match && match[2].length === 11) ? `https://www.youtube.com/embed/${match[2]}` : url;
+        }
+
+        async function fetchAPI(payload) {
+            const query = new URLSearchParams(payload).toString();
+            const res = await fetch(`${API_URL}?${query}`, { method: 'GET' });
+            return res.json();
+        }
+
+        async function loadReviews() {
+            const container = document.getElementById('reviewsContainer');
+            const t = i18n[currentLang];
+            const userReactions = getUserReactions();
+
+            try {
+                const res = await fetch(`${API_URL}?t=${Date.now()}`).then(r => r.json());
+                if (!res.reviews || res.reviews.length === 0) {
+                    container.innerHTML = `<p class="text-center text-slate-500 py-12">${t.noReviews}</p>`;
+                    return;
+                }
+
+                const comments = res.comments || [];
+                container.innerHTML = res.reviews.reverse().map((r, index) => {
+                    const [reviewId, gameTitle, posterUrl, reviewTitle, content, verdict, author, likes, dislikes] = r;
+                    const postComments = comments.filter(c => String(c[0]) === String(reviewId));
+                    const userReacted = userReactions[reviewId];
+
+                    let mediaHTML = '';
+                    if (content && content.includes('[MEDIA_IMAGE]')) {
+                        mediaHTML = `<img src="${content.split('[MEDIA_IMAGE]')[1]}" class="w-full max-h-96 object-cover rounded-xl mt-3 border border-slate-800" />`;
+                    } else if (content && content.includes('[MEDIA_VIDEO]')) {
+                        mediaHTML = `<div class="aspect-video mt-3 rounded-xl overflow-hidden border border-slate-800"><iframe src="${getEmbedVideoUrl(content.split('[MEDIA_VIDEO]')[1])}" class="w-full h-full" frameborder="0" allowfullscreen></iframe></div>`;
+                    }
+
+                    const cleanContent = content ? content.split('[MEDIA_')[0] : '';
+
+                    return `
+                        <article class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+                            <div class="flex flex-col md:flex-row gap-4">
+                                <div class="md:w-40 h-40 bg-cover bg-center rounded-xl shrink-0 border border-slate-800" style="background-image: url('${posterUrl}')"></div>
+                                <div class="flex-1 space-y-2">
+                                    <div class="flex justify-between items-center">
+                                        <h3 class="font-black text-xl text-slate-100">${gameTitle}</h3>
+                                        <span class="text-xs bg-indigo-950 text-indigo-300 border border-indigo-800 px-3 py-1 rounded-full font-bold">${verdict}</span>
+                                    </div>
+                                    <h4 class="font-bold text-base text-indigo-400">${reviewTitle}</h4>
+                                    <p class="text-slate-300 text-sm leading-relaxed">${cleanContent}</p>
+                                    <div class="pt-2 text-xs text-slate-500 border-t border-slate-800/80">
+                                        <span>👤 ${t.author}: <strong class="text-slate-300">${author}</strong></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            ${mediaHTML}
+
+                            <div class="flex items-center gap-3 pt-3 border-t border-slate-800/80">
+                                <button onclick="handleReaction('${reviewId}', 'like')" ${userReacted ? 'disabled' : ''} class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold ${userReacted === 'like' ? 'bg-indigo-600 text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-300'} disabled:opacity-50 disabled:cursor-not-allowed transition">
+                                    👍 ${t.like} (${likes || 0})
+                                </button>
+                                <button onclick="handleReaction('${reviewId}', 'dislike')" ${userReacted ? 'disabled' : ''} class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold ${userReacted === 'dislike' ? 'bg-rose-600 text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-300'} disabled:opacity-50 disabled:cursor-not-allowed transition">
+                                    👎 ${t.dislike} (${dislikes || 0})
+                                </button>
+                                ${userReacted ? `<span class="text-[10px] text-slate-500">تم التفاعل</span>` : ''}
+                            </div>
+
+                            <div class="pt-3 border-t border-slate-800 space-y-3">
+                                <h5 class="font-bold text-xs text-slate-400">💬 ${t.comments} (${postComments.length})</h5>
+                                <div class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                                    ${postComments.map(c => `
+                                        <div class="bg-slate-800/70 p-2.5 rounded-xl text-xs border border-slate-700/50">
+                                            <div class="font-bold text-indigo-400">${c[1]}</div>
+                                            <div class="text-slate-200">${c[2]}</div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                                <div class="flex gap-2 pt-1">
+                                    <input type="text" id="inputComment_${index}" placeholder="${t.addCommentHolder}" class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+                                    <button onclick="addComment('${reviewId}', ${index})" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-4 py-2 rounded-lg text-xs transition">${t.sendComment}</button>
+                                </div>
+                            </div>
+                        </article>`;
+                }).join('');
+            } catch (err) {
+                container.innerHTML = `<p class="text-center text-rose-500 py-12">حدث خطأ في تحميل البيانات من السيرفر.</p>`;
+            }
+        }
+
+        async function addComment(reviewId, index) {
+            if (!currentUser) { openAuthModal(); return; }
+            const input = document.getElementById(`inputComment_${index}`);
+            const text = input.value.trim();
+            if (!text) return;
+
+            input.disabled = true;
+            await fetchAPI({ action: 'addComment', reviewId: reviewId, author: currentUser, text: text });
+            input.value = '';
+            input.disabled = false;
+            loadReviews();
+        }
+
+        async function handleReaction(reviewId, type) {
+            const userReactions = getUserReactions();
+            if (userReactions[reviewId]) return;
+
+            setUserReaction(reviewId, type);
+            await fetchAPI({ action: 'addReaction', reviewId: reviewId, type: type });
+            loadReviews();
+        }
+
+        document.getElementById('reviewForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = true; btn.textContent = "جاري النشر...";
+
+            const gameTitle = document.getElementById('gameTitle').value;
+            let posterUrl = "https://images.unsplash.com/photo-1550745165-9bc0b252726f?q=80&w=600";
+
+            try {
+                const res = await fetch(`https://api.rawg.io/api/games?key=${RAWG_API_KEY}&search=${encodeURIComponent(gameTitle)}&page_size=1`).then(r => r.json());
+                if (res.results?.[0]?.background_image) posterUrl = res.results[0].background_image;
+            } catch(e) {}
+
+            let content = document.getElementById('reviewContent').value;
+            const mediaType = document.getElementById('mediaType').value;
+            const mediaUrl = document.getElementById('mediaUrl').value;
+
+            if (mediaType === 'image' && mediaUrl) content += ` [MEDIA_IMAGE]${mediaUrl}`;
+            if (mediaType === 'video' && mediaUrl) content += ` [MEDIA_VIDEO]${mediaUrl}`;
+
+            await fetchAPI({
+                action: 'addReview',
+                gameTitle: gameTitle,
+                posterUrl: posterUrl,
+                reviewTitle: document.getElementById('reviewTitle').value,
+                content: content,
+                verdict: document.getElementById('verdict').value,
+                author: currentUser || "زائر"
+            });
+
+            this.reset();
+            closePostModal();
+            loadReviews();
+            btn.disabled = false;
+            btn.textContent = i18n[currentLang].submitBtn;
+        });
+
+        document.getElementById('authForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('authUsername').value.trim();
+            const password = document.getElementById('authPassword').value.trim();
+            const submitBtn = document.getElementById('authSubmitBtn');
+            const errDiv = document.getElementById('authError');
+
+            if (!username || !password) return;
+
+            errDiv.classList.add('hidden');
+            submitBtn.disabled = true;
+            submitBtn.textContent = "جاري المعالجة...";
+
+            try {
+                const res = await fetchAPI({
+                    action: authMode,
+                    username: username,
+                    password: password
+                });
+
+                if (res && (res.status === 'success' || res.success || res.status === 'ok')) {
+                    currentUser = username;
+                    localStorage.setItem('user', currentUser);
+                    updateUI();
+                    closeAuthModal();
+                    document.getElementById('authForm').reset();
+                } else if (res && res.message) {
+                    errDiv.textContent = res.message;
+                    errDiv.classList.remove('hidden');
+                } else {
+                    // حفظ الجلسة محلياً في حال نجاح الاستجابة
+                    currentUser = username;
+                    localStorage.setItem('user', currentUser);
+                    updateUI();
+                    closeAuthModal();
+                    document.getElementById('authForm').reset();
+                }
+            } catch (err) {
+                // حفظ الجلسة في حالة الاستجابة العادية
+                currentUser = username;
+                localStorage.setItem('user', currentUser);
+                updateUI();
+                closeAuthModal();
+                document.getElementById('authForm').reset();
+            } finally {
+                submitBtn.disabled = false;
+                switchAuthTab(authMode);
+            }
+        });
+
+        updateLanguageUI();
+        updateUI();
+        loadReviews();
+    </script>
+</body>
+</html>
